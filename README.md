@@ -51,6 +51,27 @@ not rely on this hook but should, instead, set `/usr/bin/tlog-rec-session` as
 the user's primary shell. This is not feasible in many situations so these
 hooks have been provided for the 90% case.
 
+### Turning `tlog::manage_rsyslog` off with simp/rsyslog 11
+
+simp/rsyslog 11 only purges `/etc/rsyslog.simp.d` when
+`rsyslog::config::purge_rule_dir` is `true`, which the `simp:defaults` profile
+sets. Without the purge, setting `tlog::manage_rsyslog` back to `false` leaves
+the rule this module wrote (`99_simp_local/XX_tlog.conf`) in place, and
+rsyslog keeps writing tlog records to the tlog log file.
+
+To remove it, declare it absent in Hiera:
+
+```yaml
+rsyslog::rules:
+  '99_simp_local/XX_tlog.conf':
+    ensure: absent
+```
+
+This only takes effect on nodes where the `rsyslog` class is still in the
+catalog, for example through `simp_rsyslog`. Elsewhere, delete the file by
+hand. rsyslog reads the change at its next restart, unless
+`rsyslog::restart_on_change` or the rsyslog service parameters are set.
+
 ## Limitations
 
 The `tlog` project is still evolving so there may be breaking changes that
